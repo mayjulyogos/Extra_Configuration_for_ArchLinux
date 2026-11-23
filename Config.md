@@ -445,7 +445,7 @@ cd /DaVinci_Resolve_Linux
 sudo chmod +x ./DaVinci_Resolve_*_Linux.run
 
 # 4. Run the installer
-./DaVinci_Resolve_21.2_Linux.run
+./DaVinci_Resolve_*_Linux.run
 ```
 
 ### Uninstallation
