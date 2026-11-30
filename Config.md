@@ -1798,3 +1798,64 @@ sudo flatpak install -y flathub org.libreoffice.LibreOffice
 ```bash
 yay -S visual-studio-code-bin
 ```
+
+<br>
+
+---
+
+<br>
+
+## Envycontrol
+### Install envycontrol
+```bash
+yay -S --noconfirm envycontrol
+```
+
+<br>
+
+### Example Command line
+```bash
+# To switch to integrated GPU only
+sudo envycontrol -s integrated
+
+# To switch to Hybrid or Optimus mode
+sudo envycontrol -s hybrid
+
+# To reset
+sudo envycontrol --reset
+```
+
+<br>
+
+### Troubleshoot
+- While running the `envycontrol` command lines the system init file will be rebuild and the `Intel Audio Kernel Modules` will not be loaded
+- When this `Intel Audio Kernel Module` is not loaded the vocal sound and instrument sound will become not be output properly
+- So we need to create an autostartup script file to manually load the module every time the computer is started up
+```bash
+# Create a Systemd service for the driver reload
+sudo nano /etc/systemd/system/reload-audio-driver.service
+
+# Paste the following configuration into the file:
+[Unit]
+Description=Reload Intel Audio Kernel Modules on Boot
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -r snd_sof_pci_intel_tgl snd_sof_pci_intel_icl snd_hda_intel
+ExecStart=/usr/bin/modprobe snd_sof_pci_intel_tgl
+
+[Install]
+WantedBy=multi-user.target
+
+
+
+# Enable and Start the services
+sudo systemctl daemon-reload
+sudo systemctl enable reload-audio-driver.service
+
+
+
+# Verification
+systemctl --user status wireplumber
+```
