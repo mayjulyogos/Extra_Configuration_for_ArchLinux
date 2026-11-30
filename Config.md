@@ -466,6 +466,20 @@ rm -f ~/Desktop/davinci_files.txt
 sudo rm -rf /opt/resolve
 ```
 
+### Troubleshoot
+- DaVinci Resolve Udev Rule
+```bash
+# Create the missing system group
+sudo groupadd -r resolve
+
+# Reload udev rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Verification
+# Verification: Run getent group resolve to confirm the group now exists.
+getent group resolve
+```
+
 <br>
 
 ---
