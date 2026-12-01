@@ -15,6 +15,8 @@ makepkg -si
 cd .. && rm -rf yay
 ```
 
+<br>
+
 ### Boost Compiling Speed for Qdirstat installation and further installation with YAY
 ```bash
 sudo nano /etc/makepkg.conf
@@ -23,6 +25,8 @@ sudo nano /etc/makepkg.conf
 MAKEFLAGS="-j$(nproc)"
 # Save Ctrl + o and then Ctrl + x
 ```
+
+<br>
 
 ### How to manage pacman and yay packages
 ```bash
@@ -57,6 +61,8 @@ pacman -Qtdq
 # Remove orphan packages (review the removal list)
 sudo pacman -Rns $(pacman -Qtdq)
 ```
+
+<br>
 
 ### Pacman or YAY Packages Uninstallation
 ```bash
@@ -285,6 +291,8 @@ sudo pacman -S openssh
 sudo systemctl enable sshd
 ```
 
+<br>
+
 ### SSH Keys
 - Don't use a `password` to `login` your `server`
 - Use `SSH Keys`
@@ -296,6 +304,8 @@ ssh-keygen -t ed25519
 ssh-copy-id your_server_username@your_server_ipv4_address
 ```
 - Now when you login your `server` will not ask for a `password`
+
+<br>
 
 ### Turn off password
 - Open your `sshd_config`
@@ -314,6 +324,8 @@ PasswordAuthentication no
 sudo systemctl restart ssh
 ```
 
+<br>
+
 ### Check what SSH is actually running
 ```bash
 sudo sshd -T | grep -i passwordauth
@@ -322,6 +334,8 @@ sudo sshd -T | grep -i passwordauth
 ```bash
 sudo systemctl restart ssh
 ```
+
+<br>
 
 ### Check for every listening program
 ```bash
@@ -339,13 +353,16 @@ sudo systemctl disable --now name_of_the_service
 <br>
 
 ## Green Tunnel
-### Installation
+### 1. Installation
 - Install `Node.js` and `Green Tunnel` on Arch
 ```bash
 sudo pacman -S nodejs npm
 npm install -g green-tunnel
 ```
-### Create a Native Systemd User Service
+
+<br>
+
+### 2. Create a Native Systemd User Service
 ```bash
 # Create a Native Systemd User Service
 mkdir -p ~/.config/systemd/user/
@@ -354,7 +371,9 @@ mkdir -p ~/.config/systemd/user/
 nano ~/.config/systemd/user/greentunnel.service
 ```
 
-### Paste the following configuration:
+<br>
+
+### 3. Paste the following configuration:
 ```bash
 [Unit]
 Description=Green Tunnel Proxy Service
@@ -370,18 +389,24 @@ RestartSec=3
 WantedBy=default.target
 ```
 
-### Save the file, then enable and start the service for your user:
+<br>
+
+### 4. Save the file, then enable and start the service for your user:
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable --now greentunnel.service
 ```
 
-### Verification
+<br>
+
+### 5. Verification for greentunnel.service
 ```bash
 systemctl --user status greentunnel.service
 ```
 
-### Configure Hyprland Environment Variables (Optional)
+<br>
+
+### 6. Configure System Evironment Settings
 - Edit your `~/.config/hypr/hyprland.lua` file
 - Add these following lines under the `---- Environment ----` section
 - You may edit your `system environment settings` based on the system setup you use
@@ -395,7 +420,9 @@ hl.env("no_proxy", "localhost,127.0.0.1,.local")
 hl.env("NO_PROXY", "localhost,127.0.0.1,.local")
 ```
 
-### Verification
+<br>
+
+### Verification for Green Tunnel
 ```bash
 ss -tulpn | grep 8080
 ```
@@ -467,10 +494,14 @@ sudo pacman -S mesa lib32-mesa xf86-video-amdgpu vulkan-radeon lib32-vulkan-rade
 MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)
 ```
 
+<br>
+
 ### 2. Configure GRUB Kernel Parameters
 ```text
 GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1 acpi_backlight=native lsm=landlock,lockdown,bpf"
 ```
+
+<br>
 
 ### 3. Apply the Configuration Changes
 - After modifying both files, **regenerate** the `initramfs` and **update** `GRUB`
@@ -488,17 +519,6 @@ sudo grub-mkconfig -o /boot/grub/grub.cfg
 | `nvidia-drm.fbdev=1`                    | Enables NVIDIA DRM framebuffer device support.                                   |
 | `acpi_backlight=native`                 | Uses native ACPI backlight control for laptop screen brightness.                 |
 | `lsm=landlock,lockdown,yama,bpf`        | Specifies the order in which Linux Security Modules (LSMs) are initialized.      |
-
-<br>
-
----
-
-<br>
-
-## CUDA
-```bash
-sudo pacman -S cuda
-```
 
 <br>
 
@@ -549,6 +569,8 @@ sudo systemctl mask power-profiles-daemon.service
 sudo nano /etc/systemd/logind.conf
 ```
 
+<br>
+
 ### 2. Modify Lid Switch Settings
 - `HandleLidSwitch`: Controls behavior when closing the lid on battery power.
 - `HandleLidSwitchExternalPower`: Controls behavior when closing the lid while plugged in.
@@ -559,6 +581,8 @@ HandleLidSwitch=ignore
 HandleLidSwitchExternalPower=ignore
 HandleLidSwitchDocked=ignore
 ```
+
+<br>
 
 ### 3. Apply the Changes
 - Restart the `systemd-logind` service to apply your new configuration immediately:
@@ -615,6 +639,8 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("fcitx5 -d")
 end)
 ```
+
+<br>
 
 ### Steps to add Chinese input
 - Launch Fcitx 5 Configuration
@@ -690,6 +716,8 @@ sudo chmod +x ./DaVinci_Resolve_*_Linux.run
 ./DaVinci_Resolve_*_Linux.run
 ```
 
+<br>
+
 ### Uninstallation
 ```bash
 # Run the installer again to uninstall DaVinci Resolve
@@ -707,6 +735,8 @@ rm -f ~/Desktop/davinci_files.txt
 # Force clean the Application Root folder if any non-tracked files remained inside
 sudo rm -rf /opt/resolve
 ```
+
+<br>
 
 ### Troubleshoot
 - DaVinci Resolve Udev Rule
@@ -749,6 +779,8 @@ sudo virsh net-autostart default
 sudo virsh net-start default || true
 ```
 
+<br>
+
 ### Excluding Virtual Machine for Arch Linux System snapshot
 ```bash
 # 1. Stop libvirtd to release any locked image files
@@ -773,7 +805,7 @@ sudo systemctl start libvirtd
 <br>
 
 ## Steam installation and unistallation
-- First time Installation
+### First time Installation
 ```bash
 # 1. Enable multilib repository
 sudo nano /etc/pacman.conf
@@ -803,7 +835,9 @@ sudo btrfs subvolume list /
 steam
 ```
 
-- Exclude Existing Steam Installation from Btrfs Snapshots
+<br>
+
+### Exclude Existing Steam Installation from Btrfs Snapshots
 ```bash
 # 1. Make sure Steam is completely closed
 pkill -x steam 2>/dev/null || true
@@ -838,7 +872,9 @@ echo "Subvolume status:"
 btrfs subvolume show ~/.local/share/Steam
 ```
 
-- GE-Proton Installation for games compatibility
+<br>
+
+### GE-Proton Installation for games compatibility
 ```bash
 cd ~/.local/share/Steam/compatibilitytools.d/
 
@@ -856,7 +892,9 @@ rm GE-Proton11-11-x86_64.tar.gz
 # Now you should see GE-Proton... available under the compaitibility tool table
 ```
 
-- Uninstallation
+<br>
+
+### Uninstallation
 ```bash
 # Make sure Steam is completely closed
 pkill -x steam 2>/dev/null || true
@@ -1012,7 +1050,10 @@ sudo mount -a
 <br>
 
 ### 6. Verification
-- To confirm everything is mounted correctly and you have full read/write permissions as a regular user:
+> To confirm everything is mounted correctly and you have full read/write permissions as a regular user:
+
+<br>
+
 #### 1. Check the mount status:
 - _(You should see `/mnt/storage` listed under `MOUNTPOINTS`)._
 ```bash
@@ -1609,6 +1650,8 @@ yay -S visual-studio-code-bin
 yay -S --noconfirm envycontrol
 ```
 
+<br>
+
 ### Example Command line
 ```bash
 # To switch to integrated GPU only
@@ -1620,6 +1663,8 @@ sudo envycontrol -s hybrid
 # To reset
 sudo envycontrol --reset
 ```
+
+<br>
 
 ### Troubleshoot
 - When this `Intel Audio Kernel Module` is not loaded the vocal sound and instrument sound will become not be output properly
