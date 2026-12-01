@@ -142,7 +142,87 @@ sudo systemctl enable --now reflector.timer
 
 <br>
 
-## Zsh
+## How to resync time
+```bash
+sudo timedatectl set-ntp false && sudo timedatectl set-ntp true
+
+# Set your timezone correctly
+# List available timezone
+timedatectl list-timezones
+
+# Set your specific timezone
+sudo timedatectl set-timezone Your/Timezone
+```
+
+<br>
+
+---
+
+<br>
+
+## Btrfs structure
+```text
+Btrfs
+│
+├── @
+│   └── /
+│       ├── boot
+│       │   ├── vmlinuz-linux
+│       │   ├── initramfs-linux.img
+│       │   └── efi/
+│       ├── etc
+│       ├── usr
+│       ├── var
+│       └── ...
+│
+├── @home
+│   └── /home
+│       └── arch
+│           ├── Documents
+│           ├── Downloads
+│           ├── .config
+│           └── .local
+│               └── share
+│                   └── Steam
+│
+├── @cache
+├── @log
+│
+└── @snapshots
+```
+
+<br>
+
+----
+
+<br>
+
+## Ecluding any files
+```bash
+# 1. Stop any service using the folder
+sudo systemctl stop <service-name>
+
+# 2. Rename the original folder to a temporary backup
+sudo mv /path/to/folder /path/to/folder.bak
+
+# 3. Create the new nested Btrfs subvolume
+sudo btrfs subvolume create /path/to/folder
+
+# 4. Copy the existing files back (preserving permissions)
+sudo cp -a /path/to/folder.bak/. /path/to/folder/
+
+# 5. Remove the backup and restart the service
+sudo rm -rf /path/to/folder.bak
+sudo systemctl start <service-name>
+```
+
+<br>
+
+---
+
+<br>
+
+## Zsh (Optional)
 ```bash
 # Installation
 sudo pacman -S zsh zsh-completions
@@ -199,6 +279,144 @@ grub-mkconfig -o /boot/grub/grub.cfg
 
 <br>
 
+## SSH (Secured)
+### Installation
+```bash
+sudo pacman -S openssh
+```
+- Enable `SSH` service
+```bash
+sudo systemctl enable sshd
+```
+
+<br>
+
+### SSH Keys
+- Don't use a `password` to `login` your `server`
+- Use `SSH Keys`
+```bash
+# Run these two following command on your own laptop
+ssh-keygen -t ed25519
+
+# Set your passphrase to 1
+ssh-copy-id your_server_username@your_server_ipv4_address
+```
+- Now when you login your `server` will not ask for a `password`
+
+<br>
+
+### Turn off password
+- Open your `sshd_config`
+```bash
+sudo nano /etc/ssh/sshd_config
+```
+- Set `PubkeyAuthentication` to `yes`
+- Set `PasswordAuthentication` to `no`
+```bash
+PubkeyAuthentication yes
+# To disable tunneled clear text passwords...
+PasswordAuthentication no
+```
+- Restart `SSH`
+```bash
+sudo systemctl restart ssh
+```
+
+<br>
+
+### Check what SSH is actually running
+```bash
+sudo sshd -T | grep -i passwordauth
+```
+- If you found it is still set to `yes`, fix the file inside that folder than restart `SSH` again
+```bash
+sudo systemctl restart ssh
+```
+
+<br>
+
+### Check for every listening program
+```bash
+sudo ss -tulpn
+```
+- To disable the listening port which you don't need
+```bash
+sudo systemctl disable --now name_of_the_service
+```
+
+<br>
+
+---
+
+<br>
+
+## Green Tunnel
+### Installation
+- Install `Node.js` and `Green Tunnel` on Arch
+```bash
+sudo pacman -S nodejs npm
+npm install -g green-tunnel
+```
+### Create a Native Systemd User Service
+```bash
+# Create a Native Systemd User Service
+mkdir -p ~/.config/systemd/user/
+
+# Create and open the service file:
+nano ~/.config/systemd/user/greentunnel.service
+```
+
+### Paste the following configuration:
+```bash
+[Unit]
+Description=Green Tunnel Proxy Service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/arch/.npm-global/bin/gt -p 8080
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
+```
+
+### Save the file, then enable and start the service for your user:
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now greentunnel.service
+```
+
+### Verification
+```bash
+systemctl --user status greentunnel.service
+```
+
+### Configure Hyprland Environment Variables
+- Edit your `~/.config/hypr/hyprland.lua` file 
+- Add these following lines under the `---- Environment ----` section
+```bash
+-- Green Tunnel Proxy Configuration
+hl.env("http_proxy", "http://127.0.0.1:8080/")
+hl.env("https_proxy", "http://127.0.0.1:8080/")
+hl.env("HTTP_PROXY", "http://127.0.0.1:8080/")
+hl.env("HTTPS_PROXY", "http://127.0.0.1:8080/")
+hl.env("no_proxy", "localhost,127.0.0.1,.local")
+hl.env("NO_PROXY", "localhost,127.0.0.1,.local")
+```
+
+### Verification
+```bash
+ss -tulpn | grep 8080
+```
+
+<br>
+
+---
+
+<br>
+
 ##  Configure Audio and Bluetooth
 ```bash
 sudo pacman -S pulseaudio \
@@ -216,6 +434,18 @@ sudo pacman -S bluez bluez-utils
 systemctl enable --now bluetooth.service
 
 systemctl reboot
+```
+
+<br>
+
+---
+
+<br>
+
+## Easy Effects
+```bash
+# Install Easy Effects and required dependencies
+sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf zam-plugins-lv2 mda.lv2 libbs2b rnnoise
 ```
 
 <br>
@@ -295,68 +525,6 @@ sudo pacman -S cuda
 
 <br>
 
-## Fctix 5
-- For Chinese Input
-```bash
-sudo pacman -S fcitx5 fcitx5-configtool fcitx5-chinese-addons fcitx5-gtk fcitx5-qt
-```
-- Add environment variables to `hyprland.lua`
-- Fcitx5 prefers using `Wayland's native input method protocol` instead of forcing applications through these `older input modules`. Having them set can occasionally cause `input glitches` or `warning popups`.
-- So it is recommended to commend out these following environments variable
-```bash
--------------------------------
----- ENVIRONMENT VARIABLES ----
--------------------------------
-
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
-
--- Fcitx5 Framework Input Rules
--- hl.env("IMMODULE", "fcitx")
--- hl.env("XMODIFIERS", "@im=fcitx")
--- hl.env("GTK_IM_MODULE", "fcitx")
--- hl.env("QT_IM_MODULE", "fcitx")
--- hl.env("SDL_IM_MODULE", "fcitx")
--- hl.env("GLFW_IM_MODULE", "ibus") -- Fallback for specific GLFW windows
-```
-- Add Autostart Fctix5 Deamon
-```bash
--------------------
----- AUTOSTART ----
--------------------
-
--- See https://wiki.hypr.land/configuring/core/autostart/
-
--- Autostart necessary processes (like notifications daemons, status bars, etc.)
--- Or execute your favorite apps at launch like this:
---
-hl.on("hyprland.start", function () 
-   hl.exec_cmd("nm-applet")
-   hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
-   hl.exec_cmd("hyprpaper")
-   hl.exec_cmd("hyprpm reload")
-   hl.exec_cmd("elephant")
-   hl.exec_cmd("fcitx5 -d")
-end)
-```
-
-### Steps to add Chinese input
-- Launch Fcitx 5 Configuration
-- Search for `Chinese Pinyin` using the Search bar under `Available Input Methods:`
-- Add the Pinyin input method by pressing the `left arrow` button
-- Now the `Pinyin` will shows up at the left side panel bellow your `English` Input
-- You may press on the settings button to change how many candidates will shows each time
-- You may also navigate to `Addons`
-- Press the `Configure` button next of `Classic User Interface`
-- You may change your `Font Type and Font Size`
-- You may also change the theme to `dark or light`
-
-<br>
-
----
-
-<br>
-
 ## Install yay and CoolerControl
 * Using CoolerControl you may also create your own cooling fan curve which your fan spin following by the temperature of your hardware.
 ```bash
@@ -423,6 +591,103 @@ cat /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost
 
 sudo auto-cpufreq --stats
 ```
+
+<br>
+
+---
+
+<br>
+
+## Suspend Configs
+### 1. Edit the logind.conf File
+- Open the systemd logind configuration file using a text editor with root privileges (such as `nano`):
+```bash
+sudo nano /etc/systemd/logind.conf
+```
+
+<br>
+
+### 2. Modify Lid Switch Settings
+- Look for the following lines in the file. You will likely need to remove the `#` symbol at the beginning of each line (to uncomment them) and change their values to `ignore`:
+- `HandleLidSwitch`: Controls behavior when closing the lid on battery power.
+- `HandleLidSwitchExternalPower`: Controls behavior when closing the lid while plugged in.
+- `HandleLidSwitchDocked`: Controls behavior when connected to a docking station or external monitor.
+- Save the file and exit the editor (in `nano`, press `Ctrl + O`, then Enter to save, and `Ctrl + X` to exit).
+```text
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+```
+
+<br>
+
+### 3. Apply the Changes
+- Restart the `systemd-logind` service to apply your new configuration immediately:
+```bash
+sudo systemctl restart systemd-logind
+```
+
+<br>
+
+---
+
+<br>
+
+## Fctix 5
+- For Chinese Input
+```bash
+sudo pacman -S fcitx5 fcitx5-configtool fcitx5-chinese-addons fcitx5-gtk fcitx5-qt
+```
+- Add environment variables to `hyprland.lua`
+- Fcitx5 prefers using `Wayland's native input method protocol` instead of forcing applications through these `older input modules`. Having them set can occasionally cause `input glitches` or `warning popups`.
+- So it is recommended to commend out these following environments variable
+```bash
+-------------------------------
+---- ENVIRONMENT VARIABLES ----
+-------------------------------
+
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+
+-- Fcitx5 Framework Input Rules
+-- hl.env("IMMODULE", "fcitx")
+-- hl.env("XMODIFIERS", "@im=fcitx")
+-- hl.env("GTK_IM_MODULE", "fcitx")
+-- hl.env("QT_IM_MODULE", "fcitx")
+-- hl.env("SDL_IM_MODULE", "fcitx")
+-- hl.env("GLFW_IM_MODULE", "ibus") -- Fallback for specific GLFW windows
+```
+- Add Autostart Fctix5 Deamon
+```bash
+-------------------
+---- AUTOSTART ----
+-------------------
+
+-- See https://wiki.hypr.land/configuring/core/autostart/
+
+-- Autostart necessary processes (like notifications daemons, status bars, etc.)
+-- Or execute your favorite apps at launch like this:
+--
+hl.on("hyprland.start", function () 
+   hl.exec_cmd("nm-applet")
+   hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
+   hl.exec_cmd("hyprpaper")
+   hl.exec_cmd("hyprpm reload")
+   hl.exec_cmd("elephant")
+   hl.exec_cmd("fcitx5 -d")
+end)
+```
+
+### Steps to add Chinese input
+- Launch Fcitx 5 Configuration
+- Search for `Chinese Pinyin` using the Search bar under `Available Input Methods:`
+- Add the Pinyin input method by pressing the `left arrow` button
+- Now the `Pinyin` will shows up at the left side panel bellow your `English` Input
+- You may press on the settings button to change how many candidates will shows each time
+- You may also navigate to `Addons`
+- Press the `Configure` button next of `Classic User Interface`
+- You may change your `Font Type and Font Size`
+- You may also change the theme to `dark or light`
 
 <br>
 
@@ -687,142 +952,6 @@ pacman -Q steam
 
 <br>
 
-## Ghostty
-```bash
-sudo pacman -Syu ghostty
-
-# 1. Create the ghostty configuration folder
-mkdir -p ~/.config/ghostty
-
-# 2. Open and create the config file as your normal user
-nano ~/.config/ghostty/config
-
-
-
-# --- Font ---
-font-family = JetBrains Mono
-font-size = 15
-font-variation = wght=600
-
-# --- Appearance & Window ---
-foreground = #ffffff
-background = #000000
-selection-foreground = #000000
-selection-background = #ffffff
-
-# Liquid Glass Visuals
-# background-opacity = 0.75
-# background-blur-radius = 50
-
-window-padding-x = 10
-window-padding-y = 10
-window-decoration = false
-maximize = true
-
-# --- Cursor ---
-cursor-style = block
-cursor-style-blink = true
-
-# --- Mouse & Scroll ---
-scrollback-limit = 100000000
-mouse-hide-while-typing = true
-
-# --- Keybindings ---
-keybind = ctrl+d=new_split:right
-keybind = ctrl+shift+d=new_split:down
-keybind = ctrl+t=new_tab
-keybind = ctrl+w=close_surface
-
-# --- Enable xterm-256color ---
-term = xterm-256color
-```
-
-<br>
-
----
-
-<br>
-
-# Btrfs structure
-```text
-Btrfs
-│
-├── @
-│   └── /
-│       ├── boot
-│       │   ├── vmlinuz-linux
-│       │   ├── initramfs-linux.img
-│       │   └── efi/
-│       ├── etc
-│       ├── usr
-│       ├── var
-│       └── ...
-│
-├── @home
-│   └── /home
-│       └── arch
-│           ├── Documents
-│           ├── Downloads
-│           ├── .config
-│           └── .local
-│               └── share
-│                   └── Steam
-│
-├── @cache
-├── @log
-│
-└── @snapshots
-```
-
-<br>
-
-----
-
-<br>
-
-## Ecluding any files
-```bash
-# 1. Stop any service using the folder
-sudo systemctl stop <service-name>
-
-# 2. Rename the original folder to a temporary backup
-sudo mv /path/to/folder /path/to/folder.bak
-
-# 3. Create the new nested Btrfs subvolume
-sudo btrfs subvolume create /path/to/folder
-
-# 4. Copy the existing files back (preserving permissions)
-sudo cp -a /path/to/folder.bak/. /path/to/folder/
-
-# 5. Remove the backup and restart the service
-sudo rm -rf /path/to/folder.bak
-sudo systemctl start <service-name>
-```
-
-<br>
-
----
-
-<br>
-
-## How to resync time
-```bash
-sudo timedatectl set-ntp false && sudo timedatectl set-ntp true
-
-# Set your timezone correctly
-# List available timezone
-timedatectl list-timezones
-
-# Set your specific timezone
-sudo timedatectl set-timezone Your/Timezone
-```
-
-<br>
-
----
-
-<br>
-
 ## exFat support
 * exFat is a modern file system created by Microsoft in 2006 to handle large files on flash drives and memory cards.
 * No 4GB Limit: Unlike FAT32, it stores single files much larger than 4GB
@@ -870,10 +999,109 @@ sudo mkfs.exfat -n "MyUSB" /dev/sda1
 
 <br>
 
-## Easy Effects
+## How to Mount Any External Drive Permanently on Arch Linux
+> When mounting an external drive automatically on boot using /etc/fstab, the configuration depends entirely on your drive's filesystem. Using the wrong options can lead to mount failures, read-only errors, or permission issues. Here is a comprehensive, universal guide tailored for your GitHub repository. It explains how to identify any drive's filesystem and partition type, and provides clear, adaptable templates for the most common filesystems (exFAT, NTFS, ext4, and vfat).
+
+<br>
+
+### 1. Verify Drive Details: Check UUID and filesystem.
+- Connect your external drive.
+- Run `lsblk` to find your partition name (e.g., `/dev/sda1`, `/dev/sdb1`).
+- Run the following command with your specific partition to inspect its filesystem and UUID:
+- _(Replace `/dev/sdX1` with your actual partition name)._
 ```bash
-# Install Easy Effects and required dependencies
-sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf zam-plugins-lv2 mda.lv2 libbs2b rnnoise
+lsblk -f /dev/sdX1
+```
+#### Look at the output columns:
+- **`FSTYPE`**: Tells you the filesystem (e.g., `exfat`, `ntfs`, `ext4`, `vfat`). **You must match this in your fstab entry.**
+- **`UUID`**: The unique identifier of the partition. **Always use `UUID` instead of `device names`** (like `/dev/sda1`), because device letters can change randomly after a reboot or when other drives are plugged in.
+
+<br>
+
+### 2. Install Required Filesystem Tools
+- Arch Linux does not enable support for all filesystems by default. Depending on what your drive uses, install the corresponding package:
+```bash
+# For exfat drives:
+sudo pacman -S exfatprogs
+
+# For ntfs drives:
+sudo pacman -S ntfs-3g
+
+# For ext4 / vfat / fat32: Built-in to the Linux kernel / standard utils (dosfstools for vfat).
+```
+
+<br>
+
+### 3. Create the Mount Point Directory: Target folder.
+- Create the folder where the external drive will be attached to your file system tree:
+```bash
+sudo mkdir -p /mnt/storage
+```
+
+<br>
+
+### 4. Configure `/etc/fstab` Based on Your Filesystem
+- Open the system's static filesystem table with a text editor:
+- Scroll to the bottom of the file and add **one** of the lines below, depending strictly on the `FSTYPE` you found in **Step 1**. Make sure to replace `YOUR-UUID-HERE` with your actual drive `UUID`.
+```bash
+sudo nano /etc/fstab
+```
+
+---
+
+#### Option A: For `exFAT` Filesystems
+- _Why:_ `exFAT` does not natively support Linux POSIX file permissions. The `uid=1000,gid=1000` options force your local user account to own and have write access to the mounted files.
+```text
+UUID=YOUR-UUID-HERE /mnt/storage exfat defaults,uid=1000,gid=1000,rw,nofail 0 0
+```
+
+<br>
+
+#### Option B: For `NTFS` Filesystems
+- _Why:_ Uses the `ntfs-3g` driver for stable read/write access, mapping ownership to your local user ID (`1000`).
+```bash
+UUID=YOUR-UUID-HERE /mnt/storage ntfs-3g defaults,uid=1000,gid=1000,rw,nofail 0 0
+```
+
+<br>
+
+#### Option C: For `ext4` Filesystems (Linux-native)
+- _Why:_ `ext4` natively supports Linux permissions. You do not need `uid`/`gid` here; instead, you can change ownership _after_ mounting using `sudo chown -R $USER:$USER /mnt/storage`.
+```bash
+UUID=YOUR-UUID-HERE /mnt/storage ext4 defaults,noatime,nofail 0 2
+```
+
+<br>
+
+#### Option D: For `vfat` / `FAT32` Filesystems
+```bash
+UUID=YOUR-UUID-HERE /mnt/storage vfat defaults,uid=1000,gid=1000,rw,nofail 0 0
+```
+
+---
+
+<br>
+
+### 5. Reload Systemd and Test: Apply changes immediately.
+- Reload the systemd daemon to recognize the updated fstab file, then test the mount:
+```bash
+sudo systemctl daemon-reload
+sudo mount -a
+```
+
+<br>
+
+### Verification
+- To confirm everything is mounted correctly and you have full read/write permissions as a regular user:
+#### 1. Check the mount status:
+- _(You should see `/mnt/storage` listed under `MOUNTPOINTS`)._  
+```bash
+lsblk -f /dev/sda1
+```  
+#### 2. Test creating a file without `sudo`:
+```bash
+touch /mnt/storage/test.txt
+rm /mnt/storage/test.txt
 ```
 
 <br>
@@ -1166,132 +1394,62 @@ podman system info
 
 <br>
 
-## How to prevent your laptop from being hibernated automatically
-### 1. Edit the logind.conf File
-- Open the systemd logind configuration file using a text editor with root privileges (such as `nano`):
+## Distrobox
+### Btrfs Overlay Fixes
 ```bash
-sudo nano /etc/systemd/logind.conf
+# Use fuse-overlayfs
+sudo pacman -S --noconfirm fuse-overlayfs
+
+# Create the config file for podman storage settings
+mkdir -p ~/.config/containers
+nano ~/.config/containers/storage.conf
+
+# Paste these following lines into the storage.conf file
+# Press ctrl + o and ctrl + x to save and exit the conf file
+[storage]
+driver = "overlay"
+
+[storage.options]
+mount_program = "/usr/bin/fuse-overlayfs"
 ```
 
-<br>
-
-### 2. Modify Lid Switch Settings
-- Look for the following lines in the file. You will likely need to remove the `#` symbol at the beginning of each line (to uncomment them) and change their values to `ignore`:
-- `HandleLidSwitch`: Controls behavior when closing the lid on battery power.
-- `HandleLidSwitchExternalPower`: Controls behavior when closing the lid while plugged in.
-- `HandleLidSwitchDocked`: Controls behavior when connected to a docking station or external monitor.
-- Save the file and exit the editor (in `nano`, press `Ctrl + O`, then Enter to save, and `Ctrl + X` to exit).
-```text
-HandleLidSwitch=ignore
-HandleLidSwitchExternalPower=ignore
-HandleLidSwitchDocked=ignore
+### Installation
+```bash
+sudo pacman -S distrobox podman
 ```
 
-<br>
-
-### 3. Apply the Changes
-- Restart the `systemd-logind` service to apply your new configuration immediately:
+### Create container
+- Create specific folder as storage for the containers (optional)
 ```bash
-sudo systemctl restart systemd-logind
+mkdir container-folder
+```
+- Create the container
+```bash
+distrobox create \
+  --image fedora:latest \
+  --name container_name \
+  --nvidia \
+  --home /path/to/your/container-folder \
+  --unshare-all
 ```
 
-<br>
-
----
-
-<br>
-
-## Format USB
-### 1. Check your drive and partitions
-- Plug in your USB drive and run `lsblk` to confirm its partition name (in your case, `/dev/sda1`):
+### Launch and start using your distrobox container
 ```bash
-lsblk
+distrobox enter container_name
 ```
 
-<br>
-
-### 2. Close the LUKS container
-- If the partition was previously encrypted, ensure its container is closed so the device isn't busy:
-- (Replace the long LUKS name with whatever matches your specific `lsblk` output if it differs).
+### Exclude the container folder from your system snapshots
 ```bash
-sudo cryptsetup close luks-5bc4be54-9010-411d-9f3c-544f5ce14cde
-```
+distrobox stop container_name
+sudo mv /path/to/container-folder /path/to/container-folder.bak
+sudo btrfs subvolume create /path/to/container-folder
+sudo cp -a /path/to/container-folder.bak/. /path/to/container-folder
 
-<br>
-
-### 3. Format the partition to exFAT with force
-#### 1.Create an MBR Partition Table: Whole Disk Partitioning.
-
-- Use `parted` to wipe the disk and create a new MBR (referred to as `msdos` in parted) partition table on the whole drive:
-```bash
-sudo parted /dev/sda --script mklabel msdos
-```
-
-- _Verification:_ Run `sudo parted /dev/sda print` and check that the "Partition Table" field reads `msdos`.
-
-#### 2.Create a Primary Partition: Partition Creation.
-- Create a primary partition that spans the entire drive and set it up:
-```bash
-sudo parted /dev/sda --script mkpart primary exfat 0% 100%
-```
-
-- _Verification:_ Run `lsblk /dev/sda` and confirm that `/dev/sda1` now exists.
-
-##### 3.Format the Partition with exFAT: Filesystem Formatting.
-- Now, run your original command to apply the exFAT filesystem to the new MBR partition:
-```bash
-sudo mkfs.exfat -F -n "Sandisk" /dev/sda1
-```
-
-- _Verification:_ The output will confirm the volume was successfully created and labeled "Sandisk".
-
-<br>
-
----
-
-<br>
-
-## Font Installation
-- To install fonts on Arch Linux, place the font files in the correct directory or install their package, then refresh the system font cache with `fc-cache -fv`.
-### Option 1: Font Installation using pacman packages
-```bash
-# Search for available fonts
-pacman -Ss ttf-
-
-# Install a font package
-sudo pacman -S ttf-noto ttf-liberation
-
-# For popular programming fonts like JetBrains Mono with Nerd Fonts icons
-sudo pacman -S ttf-jetbrains-mono-nerd
-
-# Refresh the font cache to apply changes
-fc-cache -f -v
-
-# Verify the Installation
-# You can check if your system successfully recognizes the newly installed font by listing available fonts matching a name
-fc-list : family | grep "JetBrainsMono"
-```
-
-<br>
-
-### Option 2: Install fonts manually (Custom or Downloaded fonts)
-```bash
-# For user only
-# Create a local font directory if it doesn't exist, and place your font files there
-mkdir -p ~/.local/share/fonts
-cp /path/to/font.ttf ~/.local/share/fonts/
-
-# System-wide (For all users)
-# Place the font files inside /usr/share/fonts/ (you can create a custom subfolder)
-sudo mkdir -p /usr/share/fonts/custom-fonts
-sudo cp /path/to/font.ttf /usr/share/fonts/custom-fonts/
-
-# Refresh the font cache to apply changes
-fc-cache -f -v
-
-# Verify the Installation
-# You can check if your system successfully recognizes the newly installed font by listing available fonts matching a name
-fc-list : family | grep "JetBrainsMono"
+# Verification
+# Check if /path/to/container-folder is under the list
+sudo btrfs subvolume list /
+  
+sudo rm -rf /path/to/container-folder.bak
 ```
 
 <br>
@@ -1426,376 +1584,47 @@ sudo mv 16ea896f904533fb76d6a73357f95089b2c1b586d3bffa4810cb910423e86c6f ./final
 
 <br>
 
-## SSH (Secured)
-### Installation
+## Font Installation
+- To install fonts on Arch Linux, place the font files in the correct directory or install their package, then refresh the system font cache with `fc-cache -fv`.
+### Option 1: Font Installation using pacman packages
 ```bash
-sudo pacman -S openssh
-```
-- Enable `SSH` service
-```bash
-sudo systemctl enable sshd
-```
+# Search for available fonts
+pacman -Ss ttf-
 
-<br>
+# Install a font package
+sudo pacman -S ttf-noto ttf-liberation
 
-### SSH Keys
-- Don't use a `password` to `login` your `server`
-- Use `SSH Keys`
-```bash
-# Run these two following command on your own laptop
-ssh-keygen -t ed25519
+# For popular programming fonts like JetBrains Mono with Nerd Fonts icons
+sudo pacman -S ttf-jetbrains-mono-nerd
 
-# Set your passphrase to 1
-ssh-copy-id your_server_username@your_server_ipv4_address
-```
-- Now when you login your `server` will not ask for a `password`
+# Refresh the font cache to apply changes
+fc-cache -f -v
 
-<br>
-
-### Turn off password
-- Open your `sshd_config`
-```bash
-sudo nano /etc/ssh/sshd_config
-```
-- Set `PubkeyAuthentication` to `yes`
-- Set `PasswordAuthentication` to `no`
-```bash
-PubkeyAuthentication yes
-# To disable tunneled clear text passwords...
-PasswordAuthentication no
-```
-- Restart `SSH`
-```bash
-sudo systemctl restart ssh
+# Verify the Installation
+# You can check if your system successfully recognizes the newly installed font by listing available fonts matching a name
+fc-list : family | grep "JetBrainsMono"
 ```
 
 <br>
 
-### Check what SSH is actually running
+### Option 2: Install fonts manually (Custom or Downloaded fonts)
 ```bash
-sudo sshd -T | grep -i passwordauth
-```
-- If you found it is still set to `yes`, fix the file inside that folder than restart `SSH` again
-```bash
-sudo systemctl restart ssh
-```
+# For user only
+# Create a local font directory if it doesn't exist, and place your font files there
+mkdir -p ~/.local/share/fonts
+cp /path/to/font.ttf ~/.local/share/fonts/
 
-<br>
+# System-wide (For all users)
+# Place the font files inside /usr/share/fonts/ (you can create a custom subfolder)
+sudo mkdir -p /usr/share/fonts/custom-fonts
+sudo cp /path/to/font.ttf /usr/share/fonts/custom-fonts/
 
-### Check for every listening program
-```bash
-sudo ss -tulpn
-```
-- To disable the listening port which you don't need
-```bash
-sudo systemctl disable --now name_of_the_service
-```
+# Refresh the font cache to apply changes
+fc-cache -f -v
 
-<br>
-
-### Updates
-- Make sure to upgrade your `server system`
-```bash
-# For Ubuntu Servers
-sudo apt update && sudo apt upgrade && sudo apt install unattended-upgrade
-
-# Reboot to update your server
-systemctl reboot
-```
-
-<br>
-
-### Fail2ban
-- Installation on your `server`
-```bash
-sudo apt install fail2ban
-```
-- To watch it work
-```bash
-sudo fail2ban-client status sshd
-```
-
-<br>
-
-### Weekly security check
-- To see the bans
-```bash
-sudo fail2ban-client status sshd | tail -3
-```
-- Check who actually logged in
-```bash
-last -5
-```
-
-<br>
-
----
-
-<br>
-
-## Tailscale
-Installation
-```bash
-curl -fsSL https://tailscale.com/install.sh | sh
-```
-
-Status & Verification
-- `tailscale status` — Displays the connection status, tailnet IP addresses, and active peers on your network.
-- `tailscale ip` — Prints the Tailscale IPv4 and IPv6 addresses of your current device.
-- `tailscale ping <peer-ip-or-name>` — Tests the connection to another device on your network and shows whether it is connecting via a direct peer-to-peer route or relayed (DERP).
-
-Managing the Connection
-- `tailscale up` — Starts Tailscale and connects the device to your tailnet.
-- `tailscale down` — Disconnects your device from the tailnet (stops traffic routing but keeps the daemon running).
-- `tailscale logout` — Disconnects the machine and clears all authentication keys, logging you out completely.
-
-Feature Configuration (Flags for `tailscale up`)
-- `tailscale up --advertise-exit-node` — Configures the current device to act as an exit node (allowing other devices to route all their internet traffic through it).
-- `tailscale up --exit-node=<exit-node-ip-or-name>` — Forces your current device to route all its internet traffic through the specified exit node.
-- `tailscale up --exit-node-allow-lan-access` — Used alongside the exit node command to ensure you can still talk to devices on your local physical Wi-Fi/LAN.
-- `tailscale up --advertise-routes=192.168.1.0/24` — Configures the machine as a subnet router to expose an entire physical local network to your tailnet.
-
-File Sharing & SSH
-- `tailscale file cp peer-name path-to-file:` — Sends a file securely to another device on your tailnet using Taildrop.
-- `tailscale file get .` — Retrieves files that have been sent to your device via Taildrop.
-- `tailscale ssh <user>@<peer-name>` — Establishes a secure SSH connection to another device without needing to manage SSH keys, provided Tailscale SSH is enabled.
-
-Diagnostics & Advanced
-- `tailscale netcheck` — Diagnoses your current physical network connection, showing your public IP, NAT mapping type, and latency to Tailscale relay servers.
-- `tailscale cert <tailnet-domain-name>` — Fetches or renews free Let's Encrypt TLS certificates for your machine’s Tailscale domain.
-- `tailscale version` — Displays the version of the Tailscale client currently installed.
-
-Elimintate SSH Keys Entirely with Tailscale SSH
-- `sudo tailscale up --ssh` Start Tailscale on the server with the SSH flag enabled
-- `tailscale ssh user@server-name` On your local device, simply run this command line to connect your server with the SSH Key
-
-<br>
-
----
-
-<br>
-
-## Green Tunnel
-### Installation
-- Install `Node.js` and `Green Tunnel` on Arch
-```bash
-sudo pacman -S nodejs npm
-npm install -g green-tunnel
-```
-### Create a Native Systemd User Service
-```bash
-# Create a Native Systemd User Service
-mkdir -p ~/.config/systemd/user/
-
-# Create and open the service file:
-nano ~/.config/systemd/user/greentunnel.service
-```
-
-### Paste the following configuration:
-```bash
-[Unit]
-Description=Green Tunnel Proxy Service
-After=network.target
-
-[Service]
-Type=simple
-ExecStart=/home/arch/.npm-global/bin/gt -p 8080
-Restart=always
-RestartSec=3
-
-[Install]
-WantedBy=default.target
-```
-
-### Save the file, then enable and start the service for your user:
-```bash
-systemctl --user daemon-reload
-systemctl --user enable --now greentunnel.service
-```
-
-### Verification
-```bash
-systemctl --user status greentunnel.service
-```
-
-### Configure Hyprland Environment Variables
-- Edit your `~/.config/hypr/hyprland.lua` file 
-- Add these following lines under the `---- Environment ----` section
-```bash
--- Green Tunnel Proxy Configuration
-hl.env("http_proxy", "http://127.0.0.1:8080/")
-hl.env("https_proxy", "http://127.0.0.1:8080/")
-hl.env("HTTP_PROXY", "http://127.0.0.1:8080/")
-hl.env("HTTPS_PROXY", "http://127.0.0.1:8080/")
-hl.env("no_proxy", "localhost,127.0.0.1,.local")
-hl.env("NO_PROXY", "localhost,127.0.0.1,.local")
-```
-
-### Verification
-```bash
-ss -tulpn | grep 8080
-```
-
-<br>
-
----
-
-<br>
-
-## How to Mount Any External Drive Permanently on Arch Linux
-When mounting an external drive automatically on boot using /etc/fstab, the configuration depends entirely on your drive's filesystem. Using the wrong options can lead to mount failures, read-only errors, or permission issues. Here is a comprehensive, universal guide tailored for your GitHub repository. It explains how to identify any drive's filesystem and partition type, and provides clear, adaptable templates for the most common filesystems (exFAT, NTFS, ext4, and vfat).
-
-<br>
-
-### 1. Verify Drive Details: Check UUID and filesystem.
-- Connect your external drive.
-- Run `lsblk` to find your partition name (e.g., `/dev/sda1`, `/dev/sdb1`).
-- Run the following command with your specific partition to inspect its filesystem and UUID:
-- _(Replace `/dev/sdX1` with your actual partition name)._
-```bash
-lsblk -f /dev/sdX1
-```
-#### Look at the output columns:
-- **`FSTYPE`**: Tells you the filesystem (e.g., `exfat`, `ntfs`, `ext4`, `vfat`). **You must match this in your fstab entry.**
-- **`UUID`**: The unique identifier of the partition. **Always use `UUID` instead of `device names`** (like `/dev/sda1`), because device letters can change randomly after a reboot or when other drives are plugged in.
-
-<br>
-
-### 2. Install Required Filesystem Tools
-- Arch Linux does not enable support for all filesystems by default. Depending on what your drive uses, install the corresponding package:
-```bash
-# For exfat drives:
-sudo pacman -S exfatprogs
-
-# For ntfs drives:
-sudo pacman -S ntfs-3g
-
-# For ext4 / vfat / fat32: Built-in to the Linux kernel / standard utils (dosfstools for vfat).
-```
-
-<br>
-
-### 3. Create the Mount Point Directory: Target folder.
-- Create the folder where the external drive will be attached to your file system tree:
-```bash
-sudo mkdir -p /mnt/storage
-```
-
-<br>
-
-### 4. Configure `/etc/fstab` Based on Your Filesystem
-- Open the system's static filesystem table with a text editor:
-- Scroll to the bottom of the file and add **one** of the lines below, depending strictly on the `FSTYPE` you found in **Step 1**. Make sure to replace `YOUR-UUID-HERE` with your actual drive `UUID`.
-```bash
-sudo nano /etc/fstab
-```
-
-#### Option A: For `exFAT` Filesystems
-- _Why:_ `exFAT` does not natively support Linux POSIX file permissions. The `uid=1000,gid=1000` options force your local user account to own and have write access to the mounted files.
-```text
-UUID=YOUR-UUID-HERE /mnt/storage exfat defaults,uid=1000,gid=1000,rw,nofail 0 0
-```
-#### Option B: For `NTFS` Filesystems
-- _Why:_ Uses the `ntfs-3g` driver for stable read/write access, mapping ownership to your local user ID (`1000`).
-```bash
-UUID=YOUR-UUID-HERE /mnt/storage ntfs-3g defaults,uid=1000,gid=1000,rw,nofail 0 0
-```
-#### Option C: For `ext4` Filesystems (Linux-native)
-- _Why:_ `ext4` natively supports Linux permissions. You do not need `uid`/`gid` here; instead, you can change ownership _after_ mounting using `sudo chown -R $USER:$USER /mnt/storage`.
-```bash
-UUID=YOUR-UUID-HERE /mnt/storage ext4 defaults,noatime,nofail 0 2
-```
-#### Option D: For `vfat` / `FAT32` Filesystems
-```bash
-UUID=YOUR-UUID-HERE /mnt/storage vfat defaults,uid=1000,gid=1000,rw,nofail 0 0
-```
-
-<br>
-
-### 5. Reload Systemd and Test: Apply changes immediately.
-- Reload the systemd daemon to recognize the updated fstab file, then test the mount:
-```bash
-sudo systemctl daemon-reload
-sudo mount -a
-```
-
-<br>
-
-### Verification
-- To confirm everything is mounted correctly and you have full read/write permissions as a regular user:
-#### 1. Check the mount status:
-- _(You should see `/mnt/storage` listed under `MOUNTPOINTS`)._  
-```bash
-lsblk -f /dev/sda1
-```  
-#### 2. Test creating a file without `sudo`:
-```bash
-touch /mnt/storage/test.txt
-rm /mnt/storage/test.txt
-```
-
-<br>
-
----
-
-<br>
-
-## Distrobox
-### Btrfs Overlay Fixes
-```bash
-# Use fuse-overlayfs
-sudo pacman -S --noconfirm fuse-overlayfs
-
-# Create the config file for podman storage settings
-mkdir -p ~/.config/containers
-nano ~/.config/containers/storage.conf
-
-# Paste these following lines into the storage.conf file
-# Press ctrl + o and ctrl + x to save and exit the conf file
-[storage]
-driver = "overlay"
-
-[storage.options]
-mount_program = "/usr/bin/fuse-overlayfs"
-```
-
-### Installation
-```bash
-sudo pacman -S distrobox podman
-```
-
-### Create container
-- Create specific folder as storage for the containers (optional)
-```bash
-mkdir container-folder
-```
-- Create the container
-```bash
-distrobox create \
-  --image fedora:latest \
-  --name container_name \
-  --nvidia \
-  --home /path/to/your/container-folder \
-  --unshare-all
-```
-
-### Launch and start using your distrobox container
-```bash
-distrobox enter container_name
-```
-
-### Exclude the container folder from your system snapshots
-```bash
-distrobox stop container_name
-sudo mv /path/to/container-folder /path/to/container-folder.bak
-sudo btrfs subvolume create /path/to/container-folder
-sudo cp -a /path/to/container-folder.bak/. /path/to/container-folder
-
-# Verification
-# Check if /path/to/container-folder is under the list
-sudo btrfs subvolume list /
-  
-sudo rm -rf /path/to/container-folder.bak
+# Verify the Installation
+# You can check if your system successfully recognizes the newly installed font by listing available fonts matching a name
+fc-list : family | grep "JetBrainsMono"
 ```
 
 <br>
@@ -1815,18 +1644,6 @@ sudo flatpak install -y flathub org.localsend.localsend_app
 sudo firewall-cmd --add-port=53317/tcp --permanent
 sudo firewall-cmd --add-port=53317/udp --permanent
 sudo firewall-cmd --reload
-```
-
-<br>
-
----
-
-<br>
-
-## Gwenview
-- The `image viewer` created by `KDE`
-```bash
-sudo pacman -S gwenview
 ```
 
 <br>
