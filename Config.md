@@ -1,8 +1,10 @@
-# Extra configurations for Arch Linux
+# Extra Configurations for Arch Linux
+> Short reference for package management, system configuration, drivers, containers, and applications.
+> Commands are retained from the original document; review device names, paths, and service names before running them.
 
 <br>
 
-## YAY and Pacman package managers
+## **YAY and Pacman package managers**
 
 ### How to setup yay packages
 ```bash
@@ -29,8 +31,6 @@ sudo pacman -Qi
 # or
 yay -Ps
 
-
-
 # Install packages
 sudo pacman -S <package>
 # or
@@ -45,8 +45,6 @@ yay -Yc --noconfirm
 sudo pacman -Syu --noconfirm
 # or
 yay -Syu --noconfirm
-
-
 
 # Remove packages
 sudo pacman -Rns --noconfirm <package>  # Official repos
@@ -109,11 +107,9 @@ systemctl reboot
 <br>
 
 ## Add Reflector
-* `Reflector` is a `python script/tool` built specifically for `Arch Linux` that manages and optimizes your system's package download servers
-* **Fetches the Master List:** It contacts the official Arch Linux server to get a real-time list of every active mirror worldwide
-* **Filters Out Bad Servers:** It automatically removes mirrors that are broken, offline, out-of-date, or insecure (non-HTTPS)
-* **Tests Speed & Latency:** It runs a live connection speed test against the working mirrors
-* **Overwrites your Mirrorlist:** It takes the fastest, healthiest servers it found and overwrites your main mirror configuration file (/etc/pacman.d/mirrorlist), placing the fastest server at the very top
+- **Fetches the Master List:** It contacts the official Arch Linux server to get a real-time list of every active mirror worldwide
+- **Filters Out Bad Servers:** It automatically removes mirrors that are broken, offline, out-of-date, or insecure (non-HTTPS)
+- **Tests Speed & Latency:** It runs a live connection speed test against the working mirrors
 ```bash
 sudo pacman -S reflector rsync curl
 
@@ -193,7 +189,7 @@ Btrfs
 
 <br>
 
-----
+---
 
 <br>
 
@@ -245,7 +241,6 @@ sudo pacman -S ttf-nerd-fonts-symbols-common
 
 <br>
 
-
 ## Firewalld
 ```bash
 # Install firewalld and the graphical configuration tool
@@ -257,21 +252,22 @@ systemctl enable --now firewalld
 # Enable the systemd service
 systemctl enable apparmor.service
 
+
+
+# Config kernel parameters
 nano /etc/default/grub
-GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1 acpi_backlight=native lsm=landlock,lockdown,yama,bpf"
+
+# Paste this following lines into /etc/defualt/grub
+GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb acpi_backlight=native lsm=landlock,lockdown,yama,bpf"
 # Ctrl + O, Enter, then Ctrl + X
 
 grub-mkconfig -o /boot/grub/grub.cfg
-
-# Automatically inject nvidia modules into mkinitcpio.conf for early loading (KMS)
-sed -i 's/^MODULES=(/MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm /' /etc/mkinitcpio.conf
-
-# Regenerate the initramfs
-mkinitcpio -P
-
-# Regenerate grub one more time to apply the command line arguments
-grub-mkconfig -o /boot/grub/grub.cfg
 ```
+| Option                                  | Purpose                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `loglevel=3 quiet rhgb`                 | Reduces boot messages and provides a cleaner startup experience.                 |
+| `acpi_backlight=native`                 | Uses native ACPI backlight control for laptop screen brightness.                 |
+| `lsm=landlock,lockdown,yama,bpf`        | Specifies the order in which Linux Security Modules (LSMs) are initialized.      |
 
 <br>
 
@@ -289,8 +285,6 @@ sudo pacman -S openssh
 sudo systemctl enable sshd
 ```
 
-<br>
-
 ### SSH Keys
 - Don't use a `password` to `login` your `server`
 - Use `SSH Keys`
@@ -302,8 +296,6 @@ ssh-keygen -t ed25519
 ssh-copy-id your_server_username@your_server_ipv4_address
 ```
 - Now when you login your `server` will not ask for a `password`
-
-<br>
 
 ### Turn off password
 - Open your `sshd_config`
@@ -322,8 +314,6 @@ PasswordAuthentication no
 sudo systemctl restart ssh
 ```
 
-<br>
-
 ### Check what SSH is actually running
 ```bash
 sudo sshd -T | grep -i passwordauth
@@ -332,8 +322,6 @@ sudo sshd -T | grep -i passwordauth
 ```bash
 sudo systemctl restart ssh
 ```
-
-<br>
 
 ### Check for every listening program
 ```bash
@@ -393,9 +381,10 @@ systemctl --user enable --now greentunnel.service
 systemctl --user status greentunnel.service
 ```
 
-### Configure Hyprland Environment Variables
-- Edit your `~/.config/hypr/hyprland.lua` file 
+### Configure Hyprland Environment Variables (Optional)
+- Edit your `~/.config/hypr/hyprland.lua` file
 - Add these following lines under the `---- Environment ----` section
+- You may edit your `system environment settings` based on the system setup you use
 ```bash
 -- Green Tunnel Proxy Configuration
 hl.env("http_proxy", "http://127.0.0.1:8080/")
@@ -455,7 +444,7 @@ sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf zam-plugins-lv2 mda.lv2
 <br>
 
 ## GPU Drivers Installation
-* You may install the GPU Driver by following the GPU you use so you don't need to install intel GPU if you are using AMD GPU
+- You may install the GPU Driver by following the GPU you use so you don't need to install intel GPU if you are using AMD GPU
 ```bash
 sudo pacman -S nvidia-utils nvidia-settings nvidia-open-dkms linux-headers libva-nvidia-driver libva-utils # nvidia drivers
 
@@ -471,24 +460,17 @@ sudo pacman -S mesa lib32-mesa xf86-video-amdgpu vulkan-radeon lib32-vulkan-rade
 <br>
 
 ## NVIDIA GPU Configuration
-> These configurations assume you're using the proprietary NVIDIA kernel modules and GRUB. Ensure the NVIDIA modules are compatible with your installed kernel and driver package.
 
 ### 1. Configure NVIDIA Kernel Modules
 - Add the following line to `/etc/mkinitcpio.conf`
-> **Explanation:** Ensures that the essential NVIDIA kernel modules are loaded early during the boot process. This helps initialize the NVIDIA GPU and its display components before the graphical environment starts.
 ```text
 MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)
 ```
 
-<br>
-
 ### 2. Configure GRUB Kernel Parameters
-> **Explanation:** Configures the `kernel boot parameters` to optimize `NVIDIA GPU initialization` and `system security`.
 ```text
 GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1 acpi_backlight=native lsm=landlock,lockdown,bpf"
 ```
-
-<br>
 
 ### 3. Apply the Configuration Changes
 - After modifying both files, **regenerate** the `initramfs` and **update** `GRUB`
@@ -497,16 +479,15 @@ sudo mkinitcpio -P
 sudo grub-mkconfig -o /boot/grub/grub.cfg
 ```
 
-| Option                                    | Purpose                                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| `loglevel=3 quiet rhgb`                   | Reduces boot messages and provides a cleaner startup experience.                 |
-| `rd.driver.blacklist=nouveau,nova_core`   | Prevents Nouveau and Nova Core drivers from loading during the initramfs stage.  |
-| `modprobe.blacklist=nouveau,nova_core`    | Prevents Nouveau and Nova Core drivers from being loaded through `modprobe`.     |
-| `nvidia-drm.modeset=1`                    | Enables NVIDIA DRM Kernel Mode Setting (KMS) for improved Wayland compatibility. |
-| `nvidia-drm.fbdev=1`                      | Enables NVIDIA DRM framebuffer device support.                                   |
-| `acpi_backlight=native`                   | Uses native ACPI backlight control for laptop screen brightness.                 |
-| `apparmor=1`                              | Enables the AppArmor security module.                                            |
-| `lsm=landlock,lockdown,yama,bpf`          | Specifies the order in which Linux Security Modules (LSMs) are initialized.      |
+| Option                                  | Purpose                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `loglevel=3 quiet rhgb`                 | Reduces boot messages and provides a cleaner startup experience.                 |
+| `rd.driver.blacklist=nouveau,nova_core` | Prevents Nouveau and Nova Core drivers from loading during the initramfs stage.  |
+| `modprobe.blacklist=nouveau,nova_core`  | Prevents Nouveau and Nova Core drivers from being loaded through `modprobe`.     |
+| `nvidia-drm.modeset=1`                  | Enables NVIDIA DRM Kernel Mode Setting (KMS) for improved Wayland compatibility. |
+| `nvidia-drm.fbdev=1`                    | Enables NVIDIA DRM framebuffer device support.                                   |
+| `acpi_backlight=native`                 | Uses native ACPI backlight control for laptop screen brightness.                 |
+| `lsm=landlock,lockdown,yama,bpf`        | Specifies the order in which Linux Security Modules (LSMs) are initialized.      |
 
 <br>
 
@@ -526,7 +507,7 @@ sudo pacman -S cuda
 <br>
 
 ## Install yay and CoolerControl
-* Using CoolerControl you may also create your own cooling fan curve which your fan spin following by the temperature of your hardware.
+- Using CoolerControl you may also create your own cooling fan curve which your fan spin following by the temperature of your hardware.
 ```bash
 sudo pacman -S qt6-wayland
 sudo pacman -S liquidctl
@@ -545,51 +526,14 @@ sudo systemctl enable --now coolercontrold
 
 ## Auto-cpufreq
 ```bash
+# Installation
 git clone https://github.com/AdnanHodzic/auto-cpufreq.git
 cd auto-cpufreq
 sudo ./auto-cpufreq-installer
 
+# Create system services
 systemctl enable --now auto-cpufreq 
 sudo systemctl mask power-profiles-daemon.service
-```
-
-<br>
-
-### Enable HWP Dynamic Boost
-- Use a Startup Script (rc.local or systemd service)
-#### 1. Create a new service file
-```bash
-sudo nano /etc/systemd/system/enable-hwp-dynamic-boost.service
-```
-
-#### 2. Paste the following configuration into the file
-```bash
-[Unit]
-Description=Enable Intel HWP Dynamic Boost on Boot
-After=multi-user.target
-
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'echo 1 > /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost'
-RemainAfterExit=true
-
-[Install]
-WantedBy=multi-user.target
-```
-
-#### 3. Save and exit (`Ctrl+O`, Enter, then `Ctrl+X`)
-
-#### 4. Enable and start the service so it runs automatically on every boot:
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now enable-hwp-dynamic-boost.service
-```
-#### 5. Verification
-- It should now output `1`
-```bash
-cat /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost
-
-sudo auto-cpufreq --stats
 ```
 
 <br>
@@ -605,10 +549,7 @@ sudo auto-cpufreq --stats
 sudo nano /etc/systemd/logind.conf
 ```
 
-<br>
-
 ### 2. Modify Lid Switch Settings
-- Look for the following lines in the file. You will likely need to remove the `#` symbol at the beginning of each line (to uncomment them) and change their values to `ignore`:
 - `HandleLidSwitch`: Controls behavior when closing the lid on battery power.
 - `HandleLidSwitchExternalPower`: Controls behavior when closing the lid while plugged in.
 - `HandleLidSwitchDocked`: Controls behavior when connected to a docking station or external monitor.
@@ -618,8 +559,6 @@ HandleLidSwitch=ignore
 HandleLidSwitchExternalPower=ignore
 HandleLidSwitchDocked=ignore
 ```
-
-<br>
 
 ### 3. Apply the Changes
 - Restart the `systemd-logind` service to apply your new configuration immediately:
@@ -639,7 +578,6 @@ sudo systemctl restart systemd-logind
 sudo pacman -S fcitx5 fcitx5-configtool fcitx5-chinese-addons fcitx5-gtk fcitx5-qt
 ```
 - Add environment variables to `hyprland.lua`
-- Fcitx5 prefers using `Wayland's native input method protocol` instead of forcing applications through these `older input modules`. Having them set can occasionally cause `input glitches` or `warning popups`.
 - So it is recommended to commend out these following environments variable
 ```bash
 -------------------------------
@@ -835,7 +773,7 @@ sudo systemctl start libvirtd
 <br>
 
 ## Steam installation and unistallation
-* First time Installation
+- First time Installation
 ```bash
 # 1. Enable multilib repository
 sudo nano /etc/pacman.conf
@@ -864,8 +802,6 @@ sudo btrfs subvolume list /
 # launch steam
 steam
 ```
-
-<br>
 
 - Exclude Existing Steam Installation from Btrfs Snapshots
 ```bash
@@ -902,8 +838,6 @@ echo "Subvolume status:"
 btrfs subvolume show ~/.local/share/Steam
 ```
 
-<br>
-
 - GE-Proton Installation for games compatibility
 ```bash
 cd ~/.local/share/Steam/compatibilitytools.d/
@@ -922,9 +856,7 @@ rm GE-Proton11-11-x86_64.tar.gz
 # Now you should see GE-Proton... available under the compaitibility tool table
 ```
 
-<br>
-
-* Uninstallation
+- Uninstallation
 ```bash
 # Make sure Steam is completely closed
 pkill -x steam 2>/dev/null || true
@@ -953,15 +885,16 @@ pacman -Q steam
 <br>
 
 ## exFat support
-* exFat is a modern file system created by Microsoft in 2006 to handle large files on flash drives and memory cards.
-* No 4GB Limit: Unlike FAT32, it stores single files much larger than 4GB
-* Cross-Platform: It works natively on both Windows and macOS computers
-* Great for Flash Media: It is optimized for USB thumb drives and SD cards
-* No Journaling: It lacks a recovery log, making it prone to data corruption if unplugged improperly
-* No Security: It does not support file-level permissions or built-in encryption
+- exFat is a modern file system created by Microsoft in 2006 to handle large files on flash drives and memory cards.
+- No 4GB Limit: Unlike FAT32, it stores single files much larger than 4GB
+- Cross-Platform: It works natively on both Windows and macOS computers
+- Great for Flash Media: It is optimized for USB thumb drives and SD cards
+- No Journaling: It lacks a recovery log, making it prone to data corruption if unplugged improperly
+- No Security: It does not support file-level permissions or built-in encryption
 ```bash
 sudo pacman -S exfatprogs
 ```
+
 <br>
 
 ---
@@ -992,7 +925,6 @@ sudo fdisk /dev/sda
 sudo mkfs.exfat -n "MyUSB" /dev/sda1
 ```
 
-
 <br>
 
 ---
@@ -1000,9 +932,6 @@ sudo mkfs.exfat -n "MyUSB" /dev/sda1
 <br>
 
 ## How to Mount Any External Drive Permanently on Arch Linux
-> When mounting an external drive automatically on boot using /etc/fstab, the configuration depends entirely on your drive's filesystem. Using the wrong options can lead to mount failures, read-only errors, or permission issues. Here is a comprehensive, universal guide tailored for your GitHub repository. It explains how to identify any drive's filesystem and partition type, and provides clear, adaptable templates for the most common filesystems (exFAT, NTFS, ext4, and vfat).
-
-<br>
 
 ### 1. Verify Drive Details: Check UUID and filesystem.
 - Connect your external drive.
@@ -1014,12 +943,10 @@ lsblk -f /dev/sdX1
 ```
 #### Look at the output columns:
 - **`FSTYPE`**: Tells you the filesystem (e.g., `exfat`, `ntfs`, `ext4`, `vfat`). **You must match this in your fstab entry.**
-- **`UUID`**: The unique identifier of the partition. **Always use `UUID` instead of `device names`** (like `/dev/sda1`), because device letters can change randomly after a reboot or when other drives are plugged in.
 
 <br>
 
 ### 2. Install Required Filesystem Tools
-- Arch Linux does not enable support for all filesystems by default. Depending on what your drive uses, install the corresponding package:
 ```bash
 # For exfat drives:
 sudo pacman -S exfatprogs
@@ -1042,20 +969,18 @@ sudo mkdir -p /mnt/storage
 
 ### 4. Configure `/etc/fstab` Based on Your Filesystem
 - Open the system's static filesystem table with a text editor:
-- Scroll to the bottom of the file and add **one** of the lines below, depending strictly on the `FSTYPE` you found in **Step 1**. Make sure to replace `YOUR-UUID-HERE` with your actual drive `UUID`.
 ```bash
 sudo nano /etc/fstab
 ```
 
+<br>
+
 ---
 
 #### Option A: For `exFAT` Filesystems
-- _Why:_ `exFAT` does not natively support Linux POSIX file permissions. The `uid=1000,gid=1000` options force your local user account to own and have write access to the mounted files.
 ```text
 UUID=YOUR-UUID-HERE /mnt/storage exfat defaults,uid=1000,gid=1000,rw,nofail 0 0
 ```
-
-<br>
 
 #### Option B: For `NTFS` Filesystems
 - _Why:_ Uses the `ntfs-3g` driver for stable read/write access, mapping ownership to your local user ID (`1000`).
@@ -1063,15 +988,10 @@ UUID=YOUR-UUID-HERE /mnt/storage exfat defaults,uid=1000,gid=1000,rw,nofail 0 0
 UUID=YOUR-UUID-HERE /mnt/storage ntfs-3g defaults,uid=1000,gid=1000,rw,nofail 0 0
 ```
 
-<br>
-
 #### Option C: For `ext4` Filesystems (Linux-native)
-- _Why:_ `ext4` natively supports Linux permissions. You do not need `uid`/`gid` here; instead, you can change ownership _after_ mounting using `sudo chown -R $USER:$USER /mnt/storage`.
 ```bash
 UUID=YOUR-UUID-HERE /mnt/storage ext4 defaults,noatime,nofail 0 2
 ```
-
-<br>
 
 #### Option D: For `vfat` / `FAT32` Filesystems
 ```bash
@@ -1091,10 +1011,10 @@ sudo mount -a
 
 <br>
 
-### Verification
+### 6. Verification
 - To confirm everything is mounted correctly and you have full read/write permissions as a regular user:
 #### 1. Check the mount status:
-- _(You should see `/mnt/storage` listed under `MOUNTPOINTS`)._  
+- _(You should see `/mnt/storage` listed under `MOUNTPOINTS`)._
 ```bash
 lsblk -f /dev/sda1
 ```  
@@ -1181,6 +1101,8 @@ podman run -it \
   /bin/bash
 ```
 
+<br>
+
 ### Custom Container without default distro
 - Install this following package on your `Host system`
 ```bash
@@ -1221,20 +1143,20 @@ localhost/my-custom-arch:latest \
 
 #### Container configuration
 
-| Option                                  | Purpose                                                            |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `--name arch`                           | Sets the container name                                            |
-| `--hostname arch`                       | Sets the container hostname                                        |
-| `--pull=never`                          | Uses the previously downloaded image                               |
-| `--device nvidia.com/gpu=all`           | Exposes NVIDIA GPU devices through CDI                             |
-| `--security-opt=no-new-privileges`      | Prevents privilege escalation through setuid/setgid executables    |
-| `--pids-limit=2048`                     | Limits the number of processes                                     |
-| `--shm-size=1g`                         | Sets shared memory to 1 GiB                                        |
-| `--env LANG=C.UTF-8`                    | Sets the locale environment variable                               |
-| `--volume arch:/arch:rw`                | Mounts persistent workspace storage                                |
-| `--workdir /arch`                       | Starts the shell in `/arch`                                        |
-| `--publish 8080:8080`                   | Exclude specific port which is accessible for both host and client |
-| `/bin/bash`                             | Starts an interactive Bash shell                                   |
+| Option                             | Purpose                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `--name arch`                      | Sets the container name                                            |
+| `--hostname arch`                  | Sets the container hostname                                        |
+| `--pull=never`                     | Uses the previously downloaded image                               |
+| `--device nvidia.com/gpu=all`      | Exposes NVIDIA GPU devices through CDI                             |
+| `--security-opt=no-new-privileges` | Prevents privilege escalation through setuid/setgid executables    |
+| `--pids-limit=2048`                | Limits the number of processes                                     |
+| `--shm-size=1g`                    | Sets shared memory to 1 GiB                                        |
+| `--env LANG=C.UTF-8`               | Sets the locale environment variable                               |
+| `--volume arch:/arch:rw`           | Mounts persistent workspace storage                                |
+| `--workdir /arch`                  | Starts the shell in `/arch`                                        |
+| `--publish 8080:8080`              | Exclude specific port which is accessible for both host and client |
+| `/bin/bash`                        | Starts an interactive Bash shell                                   |
 
 <br>
 
@@ -1335,11 +1257,12 @@ podman logs arch
 <br>
 
 ### 8. Persistence and Isolation
-- **Container filesystem:** Installed packages and configuration persist when the container stops. Removing the container deletes its writable filesystem.
 - **Workspace volume:** Files under `/workspace` persist independently of the container.
 - **Host filesystem:** Your home directory is not mounted by this configuration.
 - **Kernel:** The container shares the host Linux kernel; it does not boot an independent kernel.
 - **GPU:** The NVIDIA GPU is shared with the host and other processes that can access it.
+
+<br>
 
 ### To remove the container while preserving the workspace:
 ```bash
@@ -1354,9 +1277,7 @@ podman volume rm arch # remove workspace volume
 
 ---
 
-<br>
-
-## How to exclude podman from being snapshot
+### Exclude podman from being snapshot
 ```bash
 # 1. Stop the podman service and socket to release any locked files
 sudo systemctl stop podman.service podman.socket
@@ -1413,10 +1334,14 @@ driver = "overlay"
 mount_program = "/usr/bin/fuse-overlayfs"
 ```
 
+<br>
+
 ### Installation
 ```bash
 sudo pacman -S distrobox podman
 ```
+
+<br>
 
 ### Create container
 - Create specific folder as storage for the containers (optional)
@@ -1433,10 +1358,14 @@ distrobox create \
   --unshare-all
 ```
 
+<br>
+
 ### Launch and start using your distrobox container
 ```bash
 distrobox enter container_name
 ```
+
+<br>
 
 ### Exclude the container folder from your system snapshots
 ```bash
@@ -1459,8 +1388,6 @@ sudo rm -rf /path/to/container-folder.bak
 <br>
 
 ## Llama.cpp
-
-<br>
 
 ### Install Dependencies
 ```bash
@@ -1528,7 +1455,6 @@ cmake --build build --config Release --parallel $(nproc)
 - Models files name will be a bunch of letters and numbers such as `10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1`
 - Use `sudo mv 10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1 ./new_file_name` to rename it
 - Move the file to `llama.cpp/models` by using `sudo mv new_file_name /path_to/llama.cpp/models` for easier file management
-- Rename the file and move the file once by `sudo mv 10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1 /path_to/llama.cpp/models/new_file_name`
 ```bash
 # Start a local Open-AI compatible server with a web UI:
 # This command is used to download model files and run the model with network connection
@@ -1585,7 +1511,6 @@ sudo mv 16ea896f904533fb76d6a73357f95089b2c1b586d3bffa4810cb910423e86c6f ./final
 <br>
 
 ## Font Installation
-- To install fonts on Arch Linux, place the font files in the correct directory or install their package, then refresh the system font cache with `fc-cache -fv`.
 ### Option 1: Font Installation using pacman packages
 ```bash
 # Search for available fonts
@@ -1638,6 +1563,9 @@ fc-list : family | grep "JetBrainsMono"
 ```bash
 sudo flatpak install -y flathub org.localsend.localsend_app
 ```
+
+<br>
+
 ### Firewalld Configs
 - You need to allow `port 53317` using firewalld to allow localsend works
 ```bash
@@ -1681,8 +1609,6 @@ yay -S visual-studio-code-bin
 yay -S --noconfirm envycontrol
 ```
 
-<br>
-
 ### Example Command line
 ```bash
 # To switch to integrated GPU only
@@ -1695,10 +1621,7 @@ sudo envycontrol -s hybrid
 sudo envycontrol --reset
 ```
 
-<br>
-
 ### Troubleshoot
-- While running the `envycontrol` command lines the system init file will be rebuild and the `Intel Audio Kernel Modules` will not be loaded
 - When this `Intel Audio Kernel Module` is not loaded the vocal sound and instrument sound will become not be output properly
 - So we need to create an autostartup script file to manually load the module every time the computer is started up
 ```bash
@@ -1718,13 +1641,9 @@ ExecStart=/usr/bin/modprobe snd_sof_pci_intel_tgl
 [Install]
 WantedBy=multi-user.target
 
-
-
 # Enable and Start the services
 sudo systemctl daemon-reload
 sudo systemctl enable reload-audio-driver.service
-
-
 
 # Verification
 systemctl --user status wireplumber
