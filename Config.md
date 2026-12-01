@@ -166,7 +166,7 @@ sudo pacman -S ttf-nerd-fonts-symbols-common
 <br>
 
 
-## Firewalld & GNOME Integration
+## Firewalld
 ```bash
 # Install firewalld and the graphical configuration tool
 sudo pacman -S firewalld firewall-config
