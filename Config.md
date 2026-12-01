@@ -29,6 +29,8 @@ sudo pacman -Qi
 # or
 yay -Ps
 
+
+
 # Install packages
 sudo pacman -S <package>
 # or
@@ -37,22 +39,25 @@ yay -S <package>
 # Clean up unnecessary dependencies
 sudo pacman -Sc
 # or
-yay -Yc
+yay -Yc --noconfirm
 
 # Update packages
-sudo pacman -Syu
+sudo pacman -Syu --noconfirm
 # or
-yay -Syu
+yay -Syu --noconfirm
+
+
 
 # Remove packages
-sudo pacman -Rs <package>  # Official repos
+sudo pacman -Rns --noconfirm <package>  # Official repos
 # or
-yay -Rs <package>          # Official repos or AUR
+yay -Rns --noconfirm <package>          # Official repos or AUR
 
-# Remove orphan packages (dependencies not longer needed by any app)
-pacman -Qtdq | xargs -r sudo pacman -Rns
-# or use if
-if [ -n "$(pacman -Qtdq)" ]; then sudo pacman -Rns $(pacman -Qtdq); else echo "No orphan packages found."; fi
+# Check orphan packages
+pacman -Qtdq
+
+# Remove orphan packages (review the removal list)
+sudo pacman -Rns $(pacman -Qtdq)
 ```
 
 ### Pacman or YAY Packages Uninstallation
@@ -77,7 +82,7 @@ rm -rf ~/.local/share/package_name
 rm -rf ~/.local/state/package_name
 
 # Verify removal
-pacman -Q package_name
+sudo pacman -Q package_name
 command -v package_name
 ```
 
@@ -93,7 +98,8 @@ sudo pacman -S flatpak
 flatpak remote-add --if-not-exists flathub \
 https://dl.flathub.org/repo/flathub.flatpakrepo
 
-# restart 
+# restart
+systemctl reboot
 ```
 
 <br>
@@ -103,11 +109,11 @@ https://dl.flathub.org/repo/flathub.flatpakrepo
 <br>
 
 ## Add Reflector
-* Reflector is a python script/tool built specifically for Arch Linux that manages and optimizes your system's package download servers
-* Fetches the Master List: It contacts the official Arch Linux server to get a real-time list of every active mirror worldwide
-* Filters Out Bad Servers: It automatically removes mirrors that are broken, offline, out-of-date, or insecure (non-HTTPS)
-* Tests Speed & Latency: It runs a live connection speed test against the working mirrors
-* Overwrites your Mirrorlist: It takes the fastest, healthiest servers it found and overwrites your main mirror configuration file (/etc/pacman.d/mirrorlist), placing the fastest server at the very top
+* `Reflector` is a `python script/tool` built specifically for `Arch Linux` that manages and optimizes your system's package download servers
+* **Fetches the Master List:** It contacts the official Arch Linux server to get a real-time list of every active mirror worldwide
+* **Filters Out Bad Servers:** It automatically removes mirrors that are broken, offline, out-of-date, or insecure (non-HTTPS)
+* **Tests Speed & Latency:** It runs a live connection speed test against the working mirrors
+* **Overwrites your Mirrorlist:** It takes the fastest, healthiest servers it found and overwrites your main mirror configuration file (/etc/pacman.d/mirrorlist), placing the fastest server at the very top
 ```bash
 sudo pacman -S reflector rsync curl
 
@@ -125,7 +131,7 @@ sudo nano /etc/xdg/reflector/reflector.conf
 cat /etc/pacman.d/mirrorlist
 # Test your download speed by forcing Pacman to refresh its databases using the new mirrors:
 sudo pacman -Syyu
-c
+
 # Enable weekly automation
 sudo systemctl enable --now reflector.timer
 ```
@@ -162,27 +168,20 @@ sudo pacman -S ttf-nerd-fonts-symbols-common
 
 ## Firewalld & GNOME Integration
 ```bash
-su
-
 # Install firewalld and the graphical configuration tool
-pacman -S firewalld network-manager-applet
+sudo pacman -S firewalld firewall-config
 
 # Enable and start the service
 systemctl enable --now firewalld
-
-# Install AppArmor and the default profiles
-pacman -S apparmor
 
 # Enable the systemd service
 systemctl enable apparmor.service
 
 nano /etc/default/grub
-GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1 acpi_backlight=native apparmor=1 lsm=landlock,lockdown,yama,apparmor,bpf"
+GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet rhgb rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core nvidia-drm.modeset=1 nvidia-drm.fbdev=1 acpi_backlight=native lsm=landlock,lockdown,yama,bpf"
 # Ctrl + O, Enter, then Ctrl + X
 
 grub-mkconfig -o /boot/grub/grub.cfg
-
-pacman -S firewall-config
 
 # Automatically inject nvidia modules into mkinitcpio.conf for early loading (KMS)
 sed -i 's/^MODULES=(/MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm /' /etc/mkinitcpio.conf
@@ -202,11 +201,7 @@ grub-mkconfig -o /boot/grub/grub.cfg
 
 ##  Configure Audio and Bluetooth
 ```bash
-su
-
-pacman -Syu
-pacman -S \
-pulseaudio \
+sudo pacman -S pulseaudio \
 pipewire \
 wireplumber \
 pipewire-alsa \
@@ -216,11 +211,11 @@ alsa-utils \
 sof-firmware \
 alsa-firmware
 
-pacman -S bluez bluez-utils
+sudo pacman -S bluez bluez-utils
 
 systemctl enable --now bluetooth.service
 
-reboot
+systemctl reboot
 ```
 
 <br>
