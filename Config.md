@@ -352,6 +352,43 @@ sudo systemctl disable --now name_of_the_service
 
 <br>
 
+## Tailscale
+### 1. Installation
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+```
+
+<br>
+
+### 2. Enable services
+```bash
+sudo systemctl enable --now sshd
+sudo systemctl enable --now tailscaled.service
+```
+
+<br>
+
+### 3. Firewall Configs
+- Allow `tailscale0` through the firewall
+```bash
+sudo firewall-cmd --zone=trusted --add-interface=tailscale0 --permanent
+sudo firewall-cmd --reload
+```
+
+<br>
+
+### 4. Start Tailscale
+```bash
+sudo systemctl restart tailscaled.service
+sudo tailscale up
+```
+
+<br>
+
+---
+
+<br>
+
 ## Green Tunnel
 ### 1. Installation
 - Install `Node.js` and `Green Tunnel` on Arch
